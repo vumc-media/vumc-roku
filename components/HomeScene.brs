@@ -73,6 +73,8 @@ sub init()
     m.homeRows.observeField("rowItemSelected", "onHomeItemSelected")
     m.homeRows.observeField("rowItemFocused", "onHomeItemFocused")
     m.latestServices = invalid
+    m.latestTask = invalid
+    m.playingLatest = false
     m.isLiveNow = false
     m.liveBadgeTask = invalid
     m.liveBadgeTimer = CreateObject("roSGNode", "Timer")
@@ -192,19 +194,9 @@ function buildHomeRows(catalog as Object, includeLatest as Boolean) as Object
     universalLive.AddFields({liveBadge: m.isLiveNow})
 
     if includeLatest
-    latestRow = root.CreateChild("ContentNode")
-    latestRow.title = "LATEST STREAMS"
-
-    ' Roku v66: Cloudflare Stream is the primary source for Latest Services.
-    ' Show two service cards even when Stream is temporarily unavailable.
-    if m.latestServices <> invalid and m.latestServices.status = "connected"
-        addCloudflareLatest(latestRow, m.latestServices.traditional, "Traditional Worship", "pkg:/images/gradients/red.png")
-        addCloudflareLatest(latestRow, m.latestServices.contemporary, "Contemporary Worship", "pkg:/images/gradients/teal.png")
-    else
-        addLatestUnavailable(latestRow, "Traditional Worship", "pkg:/images/gradients/red.png")
-        addLatestUnavailable(latestRow, "Contemporary Worship", "pkg:/images/gradients/teal.png")
-    end if
-
+        latestRow = root.CreateChild("ContentNode")
+        latestRow.title = "LATEST WORSHIP SERVICES"
+        populateLatestRow(latestRow)
     end if
 
     ' v133: Home shows Watch Live only; Latest Streams loads from its sidebar destination.
@@ -240,6 +232,7 @@ sub onLiveBadgeResult()
 end sub
 
 sub loadLatestServices()
+    if m.latestTask <> invalid then return
     m.latestTask = CreateObject("roSGNode", "LatestServicesTask")
     m.latestTask.observeField("result", "onLatestServicesLoaded")
     m.latestTask.control = "RUN"
@@ -249,71 +242,90 @@ sub onLatestServicesLoaded()
     if m.latestTask = invalid then return
     response = m.latestTask.result
     if response = invalid then return
+    m.latestTask = invalid
     m.latestServices = response
-    ' Refresh only the Latest row; do not reset selection or interrupt playback.
-    if m.homeRows.content = invalid then return
+    ' Only rebuild the Latest row if it is displayed.
+    if m.mode <> "home" or m.homeRows.content = invalid then return
     root = m.homeRows.content
     if root.getChildCount() < 2 then return
     row = root.getChild(1)
-    row.removeChildrenIndex(row.getChildCount(), 0)
-    if response.status = "connected"
-        addCloudflareLatest(row, response.traditional, "Traditional Worship", "pkg:/images/gradients/red.png")
-        addCloudflareLatest(row, response.contemporary, "Contemporary Worship", "pkg:/images/gradients/teal.png")
-    else
-        addLatestUnavailable(row, "Traditional Worship", "pkg:/images/gradients/red.png")
-        addLatestUnavailable(row, "Contemporary Worship", "pkg:/images/gradients/teal.png")
-    end if
+    if row.getChildCount() > 0 then row.removeChildrenIndex(row.getChildCount(), 0)
+    populateLatestRow(row)
     selection = m.homeRows.rowItemFocused
     if selection <> invalid and selection.Count() >= 2
-        if selection[0] = 1 and selection[1] >= 0 and selection[1] < row.getChildCount()
-            updateFeaturedHeader(row.getChild(selection[1]))
+        if selection[0] = 1
+            index = selection[1]
+            if index < 0 or index >= row.getChildCount()
+                index = 0
+                m.homeRows.jumpToRowItem = [1, 0]
+            end if
+            updateFeaturedHeader(row.getChild(index))
         end if
     end if
 end sub
 
-sub addCloudflareLatest(parent as Object, video as Dynamic, title as String, poster as String)
-    if video = invalid then
-        addLatestUnavailable(parent, title, poster)
+sub populateLatestRow(row as Object)
+    if m.latestServices = invalid
+        addLatestUnavailable(row, "Loading worship services")
         return
     end if
+    if m.latestServices.status = "connected" and m.latestServices.services <> invalid
+        for each recording in m.latestServices.services
+            if recording <> invalid then addCloudflareLatest(row, recording)
+        end for
+    end if
+    if row.getChildCount() = 0
+        if m.latestServices.status = "connected"
+            addLatestUnavailable(row, "No recordings available")
+        else
+            addLatestUnavailable(row, "Recordings unavailable")
+        end if
+    end if
+end sub
+
+sub addCloudflareLatest(parent as Object, video as Object)
     videoUrl = video.hls
     if videoUrl = invalid or videoUrl = "" then videoUrl = video.url
-    if videoUrl = invalid or videoUrl = "" then
-        addLatestUnavailable(parent, title, poster)
-        return
-    end if
+    if videoUrl = invalid or videoUrl = "" then return
+    title = "Worship Service"
+    if video.title <> invalid and video.title <> "" then title = video.title
+    poster = "pkg:/images/gradients/teal.png"
     item = addHomeItem(parent, title, "", "video", "", poster, "0x165C85FF")
-    item.id = video.uid
+    if video.uid <> invalid and video.uid <> ""
+        item.id = video.uid
+    else if video.id <> invalid and video.id <> ""
+        item.id = video.id
+    else
+        item.id = videoUrl
+    end if
     item.url = videoUrl
     item.streamFormat = "hls"
-    ' Use a still from 10:00 in the actual Cloudflare recording.
-    ' Keep the existing gradient if a playback URL cannot provide a thumbnail.
-    if videoUrl.Instr("/manifest/") >= 0
-        thumbBase = videoUrl.Split("/manifest/")[0]
-        item.hdPosterUrl = thumbBase + "/thumbnails/thumbnail.jpg?time=600s&height=600&fit=crop"
-    else if video.thumbnail <> invalid and video.thumbnail <> ""
+    if video.streamFormat <> invalid and video.streamFormat <> "" then item.streamFormat = video.streamFormat
+    ' Choose the server thumbnail first. For a legacy recording, use its own still.
+    if video.thumbnail <> invalid and video.thumbnail <> ""
         item.hdPosterUrl = video.thumbnail
+    else if videoUrl.Instr("/manifest/") >= 0
+        thumbBase = videoUrl.Split("/manifest/")[0]
+        item.hdPosterUrl = thumbBase + "/thumbnails/thumbnail.jpg"
     end if
-    ' v108: Use the new Cloudflare Worker v66.1 display metadata.
     displayDate = ""
     if video.worshipDateDisplay <> invalid then displayDate = video.worshipDateDisplay
     sermonTitle = ""
     if video.sermonTitle <> invalid then sermonTitle = video.sermonTitle
     sermonDescription = ""
     if video.sermonDescription <> invalid then sermonDescription = video.sermonDescription
-    if displayDate <> "" then item.shortDescriptionLine1 = displayDate
+    trimSeconds = 0
+    if video.startAtSeconds <> invalid and video.startAtSeconds > 0 then trimSeconds = Int(video.startAtSeconds)
     cardTitle = title
     if title = "Traditional Worship" then cardTitle = "Traditional"
     if title = "Contemporary Worship" then cardTitle = "Contemporary"
-    item.AddFields({recentlyAdded: true, cardDisplayTitle: cardTitle, worshipDisplayDate: displayDate, sermonDisplayTitle: sermonTitle, sermonDisplayDescription: sermonDescription})
+    if displayDate <> "" then item.shortDescriptionLine1 = displayDate
+    item.AddFields({recentlyAdded: true, cardDisplayTitle: cardTitle, worshipDisplayDate: displayDate, sermonDisplayTitle: sermonTitle, sermonDisplayDescription: sermonDescription, startAtSeconds: trimSeconds})
 end sub
 
-sub addLatestUnavailable(parent as Object, title as String, poster as String)
-    item = addHomeItem(parent, title, "", "unavailable", "", poster, "0x165C85FF")
-    cardTitle = title
-    if title = "Traditional Worship" then cardTitle = "Traditional"
-    if title = "Contemporary Worship" then cardTitle = "Contemporary"
-    item.AddFields({cardDisplayTitle: cardTitle})
+sub addLatestUnavailable(parent as Object, title as String)
+    item = addHomeItem(parent, title, "", "unavailable", "", "pkg:/images/gradients/teal.png", "0x165C85FF")
+    item.AddFields({cardDisplayTitle:title})
 end sub
 
 sub addLatestService(parent as Object, source as Object, title as String)
@@ -389,13 +401,13 @@ sub updateFeaturedHeader(item as Object)
         if item.hasField("sermonDisplayDescription") and item.sermonDisplayDescription <> ""
             description = item.sermonDisplayDescription
         else
-            description = "Watch the latest " + item.title + " service from Versailles United Methodist Church."
+            description = "Watch this recording from Versailles United Methodist Church."
         end if
     else if item.hasField("homeAction")
         action = item.homeAction
         if action = "live"
             title = "WATCH LIVE"
-            subtitle = "Traditional 9:30 AM  |  Contemporary 10:30 AM"
+            subtitle = "Join our next worship gathering"
             description = "Join us for worship live from Versailles, Kentucky."
         else if action = "podcast"
             title = "SERMON PODCASTS"
@@ -415,7 +427,7 @@ sub updateFeaturedHeader(item as Object)
             description = "Learn about our church, our mission, and our worship gatherings."
         else if action = "unavailable"
             subtitle = "Recording temporarily unavailable"
-            description = "Please check back soon for the latest worship recording."
+            description = "Press OK to refresh the worship recordings."
         end if
     end if
     m.homeHeroImage.uri = art
@@ -429,7 +441,7 @@ sub showHomeIntro()
     m.homeHeroImage.uri = "pkg:/images/worship-header.jpg"
     m.homeHeroTitle.text = "WELCOME TO VERSAILLES UMC"
     m.homeHeroSubtitle.text = "A Church Striving to Love Like Jesus"
-    m.homeHeroDescription.text = "Traditional worship at 9:30 AM and contemporary worship at 10:30 AM. Join us in Versailles, Kentucky."
+    m.homeHeroDescription.text = "Join us for worship in Versailles, Kentucky. Choose Watch Live to see the upcoming worship schedule."
 end sub
 
 function findSectionByTitle(catalog as Object, wantedTitle as String) as Object
@@ -625,7 +637,11 @@ sub onLiveStatusChecked()
         m.liveChoices = result.choices
         dialog = CreateObject("roSGNode", "Dialog")
         dialog.title = "Choose a live worship service"
-        dialog.buttons = ["Traditional Worship", "Contemporary Worship"]
+        buttons = []
+        for each choice in result.choices
+            buttons.Push(choice.title)
+        end for
+        dialog.buttons = buttons
         dialog.observeField("buttonSelected", "onLiveChoiceSelected")
         m.liveChoiceDialog = dialog
         m.top.dialog = dialog
@@ -774,9 +790,7 @@ sub closeLive()
     m.liveSpinner.visible = false
     m.liveOverlay.visible = true
     m.livePlayerScreen.visible = false
-    m.mode = "home"
-    showHomeIntro()
-    m.homeRows.setFocus(true)
+    openHomeLanding()
 end sub
 
 sub openVideoLibrary()
@@ -804,7 +818,8 @@ sub loadVideoLibrary()
 end sub
 
 sub onVideosLoaded()
-    if m.catalogTask.videos = invalid
+    if m.mode <> "videos" then return
+    if m.catalogTask.videos = invalid or m.catalogTask.status = "error"
         m.videoStatus.text = "Unable to load video library."
         return
     end if
@@ -863,6 +878,7 @@ sub openVideoCollection(collection as Object, returnMode as String)
 end sub
 
 sub openSelectedSection()
+    if m.seriesGrid.content = invalid or m.seriesGrid.content.getChildCount() = 0 then return
     section = m.seriesGrid.content.getChild(m.seriesGrid.itemFocused)
     openSectionNode(section)
 end sub
@@ -907,7 +923,7 @@ sub showBrowseNode(node as Object)
     else if normalizedTitle = "library"
         m.browseSubtitle.text = "Choose an archived sermon series"
     else
-        m.browseSubtitle.text = "Choose Traditional or Contemporary Worship"
+        m.browseSubtitle.text = "Choose a worship service or series"
     end if
 
     m.sermonSeriesGrid.content = node
@@ -962,14 +978,15 @@ sub playVideoItem(item as Object, returnMode as String)
     m.currentVideoCompleted = false
     m.resumePosition = readBookmark(m.currentVideoId)
 
-    ' Only the two latest home-screen Cloudflare worship recordings skip the countdown.
+    ' A recording can specify an optional pre-service countdown trim on the server.
     m.recordingQualityTimer.control = "stop"
     m.recordingQualityWaitStarted = false
     m.recordingStartPending = false
     m.recordingSeekIssued = false
     m.recordingStartTarget = 0
-    if returnMode = "home" and format = "hls" and (item.title = "Traditional Worship" or item.title = "Contemporary Worship")
-        m.recordingStartTarget = 310
+    m.playingLatest = returnMode = "home" and m.homeSubpage = true and item.hasField("startAtSeconds")
+    if item.hasField("startAtSeconds") then m.recordingStartTarget = item.startAtSeconds
+    if m.recordingStartTarget > 0 and format = "hls"
         ' Respect a viewer's later bookmark rather than sending them backwards.
         if m.resumePosition > m.recordingStartTarget then m.recordingStartTarget = m.resumePosition
         m.resumePosition = 0
@@ -1282,7 +1299,7 @@ sub showSideMenu()
     m.homeRows.setFocus(false)
     m.connectGrid.setFocus(false)
     m.podcastList.setFocus(false)
-    if m.menuSelectionBg <> invalid then m.menuSelectionBg.translation = [16,136]
+    if m.menuSelectionBg <> invalid then m.menuSelectionBg.translation = [16,127]
     m.menuHint.visible = false
     m.sideMenu.visible = true
     m.sideMenu.translation = [0, 0]
@@ -1300,6 +1317,12 @@ sub hideSideMenu()
         m.connectGrid.setFocus(true)
     else if m.mode = "podcast"
         m.podcastList.setFocus(true)
+    else if m.mode = "videos"
+        m.seriesGrid.setFocus(true)
+    else if m.mode = "sermonSeries"
+        m.sermonSeriesGrid.setFocus(true)
+    else if m.mode = "seriesVideos"
+        m.videoList.setFocus(true)
     else
         m.top.setFocus(true)
     end if
@@ -1307,16 +1330,14 @@ end sub
 
 sub moveSideMenuSelection(delta as Integer)
     nextIndex = m.menuIndex + delta
-    if nextIndex < 0 then nextIndex = 7
-    if nextIndex > 7 then nextIndex = 0
+    if nextIndex < 0 then nextIndex = 8
+    if nextIndex > 8 then nextIndex = 0
     m.menuIndex = nextIndex
-    if m.menuSelectionBg <> invalid then m.menuSelectionBg.translation = [16, 136 + (m.menuIndex * 61)]
+    if m.menuSelectionBg <> invalid then m.menuSelectionBg.translation = [16, 127 + (m.menuIndex * 57)]
 end sub
 
 sub chooseSideMenuItem()
     ' Route menu destinations to actual, implemented channel features.
-    ' In particular, do not call openLibraryTarget(): its VideoCatalogTask
-    ' component is absent from this sideload package.
     selected = m.menuIndex
     ' Close the currently displayed section before routing to another one.
     ' Otherwise the old full-screen Group may obscure the new destination.
@@ -1336,14 +1357,16 @@ sub chooseSideMenuItem()
         ' Recorded worship currently lives in the Latest Streams Home row.
         focusHomeSection(1)
     else if selected = 3
-        openPodcast()
+        openVideoLibrary()
     else if selected = 4
-        openConnect()
+        openPodcast()
     else if selected = 5
-        showStayConnectedChoice()
+        openConnect()
     else if selected = 6
-        openPartner()
+        showStayConnectedChoice()
     else if selected = 7
+        openPartner()
+    else if selected = 8
         m.mode = "about"
         m.aboutScreen.visible = true
         m.top.setFocus(true)
@@ -1387,6 +1410,11 @@ sub focusHomeSection(rowIndex as Integer)
     if rowIndex >= m.homeRows.content.getChildCount() then rowIndex = 0
     m.homeRows.jumpToRowItem = [rowIndex, 0]
     m.homeRows.setFocus(true)
+    if rowIndex = 1
+        row = m.homeRows.content.getChild(1)
+        if row <> invalid and row.getChildCount() > 0 then updateFeaturedHeader(row.getChild(0))
+        loadLatestServices()
+    end if
 end sub
 
 
@@ -1436,7 +1464,13 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
 
     ' LEFT opens the sidebar from any browsing page. During recorded
     ' podcast playback, LEFT remains the existing 15-second seek control.
-    if key = "left" and m.mode <> "libraryVideo" and m.mode <> "startup"
+    if key = "left" and m.mode = "videos" and m.seriesGrid.itemFocused > 0 then return false
+    if key = "left" and m.mode = "sermonSeries" and m.sermonSeriesGrid.itemFocused > 0 then return false
+    if key = "left" and m.mode = "home" and m.homeSubpage = true
+        focused = m.homeRows.rowItemFocused
+        if focused <> invalid and focused.Count() > 1 and focused[1] > 0 then return false
+    end if
+    if (key = "left" or key = "options") and m.mode <> "libraryVideo" and m.mode <> "startup"
         showSideMenu()
         return true
     else if m.mode = "home" and key = "back"
@@ -1553,10 +1587,20 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
                 m.podcastList.setFocus(true)
             else if m.videoReturnMode = "home"
                 m.mode = "home"
-                showHomeIntro()
-                m.homeRows.setFocus(true)
+                if m.playingLatest
+                    m.homeSubpage = true
+                    m.homeRows.setFocus(true)
+                    selected = m.homeRows.rowItemFocused
+                    if selected <> invalid and selected.Count() >= 2
+                        row = m.homeRows.content.getChild(selected[0])
+                        if row <> invalid then updateFeaturedHeader(row.getChild(selected[1]))
+                    end if
+                else
+                    openHomeLanding()
+                end if
             else
                 m.mode = "seriesVideos"
+                m.seriesVideosScreen.visible = true
                 m.videoList.setFocus(true)
             end if
 
@@ -1568,9 +1612,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
     if m.mode = "videos"
         if key = "back"
             m.videoLibraryScreen.visible = false
-            m.mode = "home"
-            showHomeIntro()
-            m.homeRows.setFocus(true)
+            openHomeLanding()
             return true
         else if key = "OK"
             openSelectedSection()

@@ -18,9 +18,16 @@ sub fetchLiveBadge()
         m.top.result = {known:false}
         return
     end if
-    traditional = false
-    contemporary = false
-    if data.live.traditional <> invalid then traditional = data.live.traditional.live = true
-    if data.live.contemporary <> invalid then contemporary = data.live.contemporary.live = true
-    m.top.result = {known:true, live:(traditional or contemporary)}
+    live = false
+    if data.live.choices <> invalid
+        for each choice in data.live.choices
+            if choice <> invalid and choice.url <> invalid and choice.url <> "" then live = true
+        end for
+    else
+        for each key in ["traditional","contemporary"]
+            service = data.live[key]
+            if service <> invalid and service.live = true then live = true
+        end for
+    end if
+    m.top.result = {known:true, live:live}
 end sub

@@ -20,10 +20,10 @@
   <Label id="homeHeroTitle" text="WELCOME TO VERSAILLES UMC"
          width="1060" height="42" translation="[58,68]"
          font="font:LargeBoldSystemFont" color="0xFFFFFFFF" />
-  <Label id="homeHeroSubtitle" text="Join us for worship every Sunday"
+  <Label id="homeHeroSubtitle" text="Join us for worship"
          width="1060" height="28" translation="[60,111]"
          font="font:MediumSystemFont" color="0xF2F5F8FF" />
-  <Label id="homeHeroDescription" text="Traditional 9:30 AM | Contemporary 10:30 AM"
+  <Label id="homeHeroDescription" text="Choose Watch Live for upcoming worship times."
          width="1080" height="120" translation="[60,144]" wrap="true"
          maxLines="6" font="font:SmallSystemFont" color="0xE0E7EDFF" />
   <Label id="clock" text="" visible="false" width="180" height="32" translation="[1060,10]"
@@ -102,10 +102,10 @@
     <Label text="WORSHIP SERVICES"
            width="430" height="34" translation="[120,535]"
            font="font:MediumBoldSystemFont" color="0x7ED5F5FF" />
-    <Label text="Traditional Worship  •  9:30 AM"
+    <Label text="See Watch Live for the upcoming schedule"
            width="450" height="30" translation="[120,572]"
            font="font:SmallSystemFont" />
-    <Label text="Contemporary Worship  •  10:30 AM"
+    <Label text="All are welcome at Versailles UMC"
            width="450" height="30" translation="[120,603]"
            font="font:SmallSystemFont" />
 
@@ -129,9 +129,9 @@
     <Rectangle width="1280" height="170" color="0x000000FF" />
     <Poster uri="pkg:/images/logo.png" width="96" height="96"
             translation="[55,24]" loadDisplayMode="scaleToFit" />
-    <Label text="VIDEO LIBRARY" width="650" height="55"
+    <Label text="WORSHIP LIBRARY" width="650" height="55"
            translation="[185,42]" font="font:LargeBoldSystemFont" />
-    <Label text="Worship services organized by service type"
+    <Label text="Browse worship recordings by sermon series"
            width="720" height="38" translation="[188,96]"
            font="font:MediumSystemFont" color="0xD7E4E8FF" />
     <Label text="Press BACK to return home" width="320" height="30"
@@ -196,7 +196,7 @@
                 itemComponentName="VideoRow"
                 itemSize="[1090,92]"
                 itemSpacing="[0,8]"
-                numRows="2" />
+                numRows="5" />
   </Group>
 
   <!-- Podcast: restrained 190px banner and five visible episodes -->
@@ -356,23 +356,25 @@
     <Rectangle width="1280" height="720" color="0x00000088" />
     <Rectangle width="340" height="720" color="0x10151FFF" />
     <Rectangle width="4" height="720" translation="[336,0]" color="0xA91C28FF" />
-    <Rectangle id="menuSelectionBg" translation="[16,136]" width="308" height="55" color="0xA91C28FF" />
-    <Poster uri="pkg:/images/menu-icons/home.png" width="27" height="27" translation="[33,150]" loadDisplayMode="scaleToFit" />
-    <Label text="Home" translation="[73,136]" width="240" height="55" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
-    <Poster uri="pkg:/images/menu-icons/video.png" width="27" height="27" translation="[33,211]" loadDisplayMode="scaleToFit" />
-    <Label text="Watch Live" translation="[73,197]" width="240" height="55" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
-    <Poster uri="pkg:/images/menu-icons/play.png" width="27" height="27" translation="[33,272]" loadDisplayMode="scaleToFit" />
-    <Label text="Latest Streams" translation="[73,258]" width="240" height="55" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
-    <Poster uri="pkg:/images/menu-icons/podcast.png" width="27" height="27" translation="[33,333]" loadDisplayMode="scaleToFit" />
-    <Label text="Podcasts" translation="[73,319]" width="240" height="55" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
-    <Poster uri="pkg:/images/menu-icons/users.png" width="27" height="27" translation="[33,394]" loadDisplayMode="scaleToFit" />
-    <Label text="Get Connected" translation="[73,380]" width="240" height="55" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
-    <Poster uri="pkg:/images/menu-icons/mail.png" width="27" height="27" translation="[33,455]" loadDisplayMode="scaleToFit" />
-    <Label text="Subscribe" translation="[73,441]" width="240" height="55" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
-    <Poster uri="pkg:/images/menu-icons/heart.png" width="27" height="27" translation="[33,516]" loadDisplayMode="scaleToFit" />
-    <Label text="Partner With Us" translation="[73,502]" width="240" height="55" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
-    <Poster uri="pkg:/images/menu-icons/info.png" width="27" height="27" translation="[33,577]" loadDisplayMode="scaleToFit" />
-    <Label text="About Us" translation="[73,563]" width="240" height="55" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
+    <Rectangle id="menuSelectionBg" translation="[16,127]" width="308" height="51" color="0xA91C28FF" />
+    <Poster uri="pkg:/images/menu-icons/home.png" width="27" height="27" translation="[33,139]" loadDisplayMode="scaleToFit" />
+    <Label text="Home" translation="[73,127]" width="240" height="51" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
+    <Poster uri="pkg:/images/menu-icons/video.png" width="27" height="27" translation="[33,196]" loadDisplayMode="scaleToFit" />
+    <Label text="Watch Live" translation="[73,184]" width="240" height="51" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
+    <Poster uri="pkg:/images/menu-icons/play.png" width="27" height="27" translation="[33,253]" loadDisplayMode="scaleToFit" />
+    <Label text="Latest Worship" translation="[73,241]" width="240" height="51" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
+    <Poster uri="pkg:/images/menu-icons/play.png" width="27" height="27" translation="[33,310]" loadDisplayMode="scaleToFit" />
+    <Label text="Worship Library" translation="[73,298]" width="240" height="51" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
+    <Poster uri="pkg:/images/menu-icons/podcast.png" width="27" height="27" translation="[33,367]" loadDisplayMode="scaleToFit" />
+    <Label text="Podcasts" translation="[73,355]" width="240" height="51" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
+    <Poster uri="pkg:/images/menu-icons/users.png" width="27" height="27" translation="[33,424]" loadDisplayMode="scaleToFit" />
+    <Label text="Get Connected" translation="[73,412]" width="240" height="51" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
+    <Poster uri="pkg:/images/menu-icons/mail.png" width="27" height="27" translation="[33,481]" loadDisplayMode="scaleToFit" />
+    <Label text="Subscribe" translation="[73,469]" width="240" height="51" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
+    <Poster uri="pkg:/images/menu-icons/heart.png" width="27" height="27" translation="[33,538]" loadDisplayMode="scaleToFit" />
+    <Label text="Partner With Us" translation="[73,526]" width="240" height="51" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
+    <Poster uri="pkg:/images/menu-icons/info.png" width="27" height="27" translation="[33,595]" loadDisplayMode="scaleToFit" />
+    <Label text="About Us" translation="[73,583]" width="240" height="51" horizAlign="left" vertAlign="center" font="font:MediumSystemFont" color="0xFFFFFFFF" />
     <Label text="RIGHT / BACK to close" width="300" height="28" translation="[20,666]"
            horizAlign="center" font="font:SmallSystemFont" color="0xAEBAC7FF" />
   </Group>

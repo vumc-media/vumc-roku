@@ -19,11 +19,24 @@ sub checkLiveStreams()
         return
     end if
     choices = []
-    if data.live.traditional <> invalid and data.live.traditional.live = true
-        choices.Push({title:"Traditional Worship", url:data.live.traditional.hls})
-    end if
-    if data.live.contemporary <> invalid and data.live.contemporary.live = true
-        choices.Push({title:"Contemporary Worship", url:data.live.contemporary.hls})
+    if data.live.choices <> invalid
+        for each choice in data.live.choices
+            if choice <> invalid and choice.url <> invalid and choice.url <> ""
+                title = "Live Worship"
+                if choice.title <> invalid and choice.title <> "" then title = choice.title
+                choices.Push({title:title,url:choice.url})
+            end if
+        end for
+    else
+        ' Worker v66.1 compatibility.
+        for each key in ["traditional","contemporary"]
+            service = data.live[key]
+            if service <> invalid and service.live = true and service.hls <> invalid and service.hls <> ""
+                title = "Live Worship"
+                if service.name <> invalid and service.name <> "" then title = service.name
+                choices.Push({title:title,url:service.hls})
+            end if
+        end for
     end if
     nextTitle = ""
     nextTime = ""

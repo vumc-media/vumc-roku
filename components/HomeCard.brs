@@ -28,6 +28,8 @@ sub showContent()
   if item.recentlyAdded=true
    m.recentBg.visible=true
    m.recentText.visible=true
+   m.recentText.text="Recently Added"
+   if item.hasField("worshipDisplayDate") and item.worshipDisplayDate <> "" then m.recentText.text=item.worshipDisplayDate
   end if
  end if
  if item.cardColor<>invalid and item.cardColor<>"" then m.background.color=item.cardColor
